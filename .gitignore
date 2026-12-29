@@ -1,0 +1,8 @@
+# Internal scaffolding notes for the build tool, not portfolio content
+**/screenshots/README.txt
+
+# OS and editor debris
+Thumbs.db
+desktop.ini
+.DS_Store
+*.bak
