@@ -8,6 +8,8 @@ I set up Microsoft Intune compliance on one Windows 11 laptop in my own live Mic
 
 The scope is one device. Security defaults are still on, and I have not reviewed any report-only sign-in results yet.
 
+**Update, December 31, 2026.** I checked the report-only results on my own sign-ins, turned off security defaults, and switched the MFA and legacy authentication policies to On. The compliant-device policy is still in report-only. I also corrected the third snag below, which I had first written up as a misconfiguration. The rest of this page describes the state on December 29.
+
 ## The goal
 
 Compliance decides whether a device is healthy enough to trust. Conditional Access decides what an unhealthy device can reach. I wanted to build both halves and see each one work. A compliance policy by itself blocks nothing. It reports a state, and Conditional Access is what turns "noncompliant" into "no access."
@@ -124,15 +126,15 @@ Conditional Access went in as report-only, so each policy logs what it would do 
 
 | Policy | Grant | Notes |
 |---|---|---|
-| Require MFA for all users | Require multifactor authentication | Client apps condition is set, which is unintended (third snag) |
+| Require MFA for all users | Require multifactor authentication | Client apps not configured, so it covers every client type (third snag) |
 | Block legacy authentication | Block access | Client apps: Exchange ActiveSync clients and Other clients |
-| Require compliant device on Windows | Require device to be marked as compliant | Device platforms: Windows, plus retired Windows Phone (third snag) |
+| Require compliant device on Windows | Require device to be marked as compliant | Device platforms: Windows, plus retired Windows Phone, since removed |
 
 All three policies are report-only and apply to all users and all resources. Nothing is enforced. Security defaults are still on, and I have not reviewed any report-only sign-in results yet.
 
 ## What broke and how I fixed it
 
-Three snags came up. The first was a real security gap. The second was a timing problem the portal would not have shown me. The third was a condition I did not mean to set.
+Three snags came up. The first was a real security gap. The second was a timing problem the portal would not have shown me. The third was a summary line I misread.
 
 ### Snag 1: the custom script caught a real gap
 
@@ -165,17 +167,23 @@ Three snags came up. The first was a real security gap. The second was a timing 
 
 **Lesson.** Compliance state is a report with a delay, so read the agent log for real run times and size the grace period to cover that delay.
 
-### Snag 3: two Conditional Access policies were narrower than they looked
+### Snag 3: a summary line that looked like a misconfiguration
 
-**Symptom.** The policy summaries for "Require MFA for all users" and "Require compliant device on Windows" both show `Client apps: 1 included`.
+**Symptom.** The policy summaries for "Require MFA for all users" and "Require compliant device on Windows" both show `Client apps: 1 included`. I had not set a Client apps condition on either one.
 
-**Cause.** The Client apps condition was switched on with one client type selected. A policy with that condition applies only to the selected client types, so sign-ins from any other client type skip it. The policy name still says "all users."
+**What I assumed.** I read it as a condition switched on by mistake with one client type selected. That would narrow each policy to that client type, and every other sign-in would skip it. I wrote it up that way and planned to switch the condition off.
 
-**Verification.** I caught this on the policy summaries while both policies were still in report-only, so no sign-in was affected.
+**What it was.** In the editor, the Client apps condition was already set to not configured on both policies. I downloaded the policy JSON to see what was stored:
 
-**Fix.** Set the Client apps condition back to not configured on those two policies, so they cover every client type. The legacy authentication policy is the only one that should have Client apps set. The compliant-device policy also lists the retired Windows Phone platform next to Windows. It is harmless, and the fix is to remove it.
+```json
+"clientAppTypes": ["all"]
+```
 
-**Lesson.** A condition narrows a policy silently, so read each policy summary for conditions you did not mean to set.
+A policy with no Client apps condition is stored with the single value `all`, and the summary counts that one entry as "1 included." Both policies covered every client type the whole time. The Report-only tab on a sign-in agreed: both policies applied to it.
+
+**Fix.** Nothing to change on Client apps. The compliant-device policy did list the retired Windows Phone platform next to Windows. That was harmless, and I removed it.
+
+**Lesson.** A summary count is not the setting, so read the policy JSON before changing a policy or calling it broken.
 
 ## What I would do differently in production
 
@@ -207,12 +215,12 @@ For Conditional Access, I would enforce in this order: MFA first, the legacy aut
 
 ![PowerShell on the laptop after onboarding: IsTamperProtected returns True and the Sense service is Running.](screenshots/tamper-protection-verified.png)
 
-![Conditional Access summary for Require MFA for all users, report-only, before correction. It shows the unintended "Client apps: 1 included" condition.](screenshots/ca-require-mfa.png)
+![Conditional Access summary for Require MFA for all users, report-only on December 29. "Client apps: 1 included" is how the summary shows the default of all client types.](screenshots/ca-require-mfa.png)
 
-![Conditional Access summary for Block legacy authentication, report-only, block access, with Client apps set to Exchange ActiveSync clients and Other clients. This is the one policy meant to use the Client apps condition.](screenshots/ca-block-legacy-auth.png)
+![Conditional Access summary for Block legacy authentication, report-only, block access, with Client apps set to Exchange ActiveSync clients and Other clients. This is the only policy with a Client apps condition set.](screenshots/ca-block-legacy-auth.png)
 
-![Conditional Access summary for Require compliant device on Windows, report-only, before correction. It shows the unintended "Client apps: 1 included" condition and the Windows Phone platform.](screenshots/ca-require-compliant-device.png)
+![Conditional Access summary for Require compliant device on Windows, report-only on December 29. "Client apps: 1 included" is the default of all client types. The Windows Phone platform shown here has since been removed.](screenshots/ca-require-compliant-device.png)
 
 ## Takeaway
 
-I built Intune device compliance on one Windows 11 laptop and added a custom PowerShell check for Defender tamper protection and local administrator accounts. The check caught a real gap, which I closed by onboarding the device to Defender for Business. The agent log then showed that the fix reached Intune about a day after it reached the device. I also built three Conditional Access policies in report-only mode, and two of them carry a Client apps condition I did not intend. The correction is to set it back to not configured. Nothing is enforced yet. A compliance state is a report with a delay, so I check the device and the agent log before I trust the portal.
+I built Intune device compliance on one Windows 11 laptop and added a custom PowerShell check for Defender tamper protection and local administrator accounts. The check caught a real gap, which I closed by onboarding the device to Defender for Business. The agent log then showed that the fix reached Intune about a day after it reached the device. I also built three Conditional Access policies in report-only mode. I misread a summary line on two of them as a mistake, and the policy JSON showed they were correct. As of December 31, the MFA and legacy authentication policies are enforced and the compliant-device policy is still in report-only. A compliance state is a report with a delay, so I check the device and the agent log before I trust the portal.
