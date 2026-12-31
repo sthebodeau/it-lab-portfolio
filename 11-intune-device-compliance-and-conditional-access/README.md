@@ -1,14 +1,14 @@
 # Device Compliance and Conditional Access with Microsoft Intune
 
 **Environment:** Microsoft 365 Business Premium, Microsoft Intune, Microsoft Entra ID P1, Microsoft Defender for Business, Windows 11
-**Skills:** Microsoft Intune compliance policies, PowerShell detection scripts with JSON output, Microsoft Defender for Business onboarding, Entra ID Conditional Access, BitLocker recovery key verification, log-based troubleshooting
+**Skills:** Microsoft Intune compliance policies, PowerShell detection scripts with JSON output, Microsoft Defender for Business onboarding, Entra ID Conditional Access, Windows LAPS, attack surface reduction rules in audit, BitLocker recovery key verification, log-based troubleshooting
 **Date:** December 29, 2026
 
 I set up Microsoft Intune compliance on one Windows 11 laptop in my own live Microsoft 365 Business Premium tenant, then added a custom PowerShell check for two settings the built-in policy does not cover. The check caught a real gap. Defender tamper protection was off because the laptop had never been onboarded to Defender for Business. After I onboarded it, the device reported tamper protection on. I also built three Conditional Access policies, but they are in report-only mode, so nothing is enforced yet.
 
 The scope is one device. Security defaults are still on, and I have not reviewed any report-only sign-in results yet.
 
-**Update, December 31, 2026.** I checked the report-only results on my own sign-ins, turned off security defaults, and switched the MFA and legacy authentication policies to On. The compliant-device policy is still in report-only. I also corrected the third snag below, which I had first written up as a misconfiguration. The rest of this page describes the state on December 29.
+**Update, December 31, 2026.** I checked the report-only results on my own sign-ins, turned off security defaults, and switched the MFA and legacy authentication policies to On. The compliant-device policy is still in report-only. I also added the Defender risk score to compliance, put attack surface reduction rules in audit, and moved the local administrator account under Windows LAPS. Parts A to C and the first three snags describe the state on December 29, with the third snag corrected. The December 31 follow-up section covers what changed after that.
 
 ## The goal
 
@@ -185,15 +185,81 @@ A policy with no Client apps condition is stored with the single value `all`, an
 
 **Lesson.** A summary count is not the setting, so read the policy JSON before changing a policy or calling it broken.
 
+## December 31 follow-up
+
+Two days later I enforced part of Conditional Access and added three device controls. I checked each one on the device or in a log before I counted it as done.
+
+### Enforcing Conditional Access
+
+Before switching anything on, I opened one of my own sign-ins and read its Report-only tab.
+
+```
+Require MFA for all users             Report-only: Success
+Require compliant device on Windows   Report-only: Success
+Block legacy authentication           Report-only: Not applied
+```
+
+Success means the sign-in would have passed with the policy enforced. Not applied is correct for the legacy block, because this was a modern sign-in. One sign-in of my own is a small sample, and it is all one user on one laptop can give.
+
+I then turned off security defaults and switched the MFA and legacy authentication policies to On in the same sitting, so there was no gap without MFA. The compliant-device policy stays in report-only for a few more days. It is the one that can lock a device out, so it goes last.
+
+### Defender risk score in compliance
+
+In the Intune Defender connector I turned on compliance evaluation for Windows devices. Then I added one setting to the standard compliance policy: the device must be at or under a machine risk score of Medium. A device with a high-risk active threat now becomes noncompliant without anyone acting. The per-setting status shows the new setting Compliant next to the other ten.
+
+### Attack surface reduction rules in audit
+
+I deployed an attack surface reduction rules policy with every rule set to Audit. Audit logs what a rule would have blocked and blocks nothing. I work on this laptop, so a rule in Block mode could stop a tool I use, and the audit data shows that before it happens.
+
+I verified it on the device from an elevated PowerShell:
+
+```powershell
+(Get-MpPreference).AttackSurfaceReductionRules_Actions
+```
+
+The output was a `2` for every rule. `2` is audit, `1` is block, and `0` is off. No rule is in Block mode, and I have not reviewed the audit results yet.
+
+### Windows LAPS, and a fourth snag
+
+Windows LAPS gives the local administrator account a random password, rotates it, and stores it in Entra ID. I enabled LAPS in the Entra device settings and deployed an Intune account protection policy: back up to Entra ID, a 30-day password age, 14 characters with all four character types, and a reset 24 hours after the password is used.
+
+**Symptom.** The policy applied at 09:03 and the LAPS event log reported success. The password date on my local administrator account had not changed.
+
+**Cause.** The log named the account it had updated:
+
+```
+09:03:21  10029  LAPS successfully updated Azure Active Directory with the new password.
+09:03:21  10020  LAPS successfully updated the local admin account with the new password.
+                 Account name: WLapsAdmin
+```
+
+The policy had automatic account management switched on. With that setting on, LAPS creates and manages its own account, named `WLapsAdmin` by default, and ignores the administrator account name in the policy. The new account was disabled. LAPS was rotating a password nobody could use, and my real administrator account was unmanaged.
+
+**Fix.** I turned automatic account management off in the policy, synced the laptop, and ran `Invoke-LapsPolicyProcessing` from an elevated PowerShell instead of waiting for the hourly run.
+
+**Verification.** The 09:14 run updated the intended account and removed the one LAPS had created:
+
+```
+09:14:33  10022  Automatic account management enabled: 0
+09:14:35  10020  LAPS successfully updated the local admin account with the new password.
+                 Account name: (the laptop's local administrator)
+09:14:35  10097  LAPS deleted the previously managed account.
+                 Account name: WLapsAdmin
+```
+
+The account's password date changed to 09:14, and Entra shows a rotation at 9:14:36 AM with the next one due 30 days later. I have not yet retrieved the password and used it, so the reset after use is untested.
+
+**Lesson.** "Succeeded" means the policy ran, so check which object it acted on.
+
 ## What I would do differently in production
 
 The biggest gap is the pilot. On one laptop, report-only stands in for a pilot ring, but it cannot show how a policy behaves on different hardware or for a different user. I would start with a pilot group of real second devices and review the report-only sign-in results before each switch to enforcement.
 
-Every detection also needs a matching fix. Here the script found the gap and I corrected it by hand. At scale I would pair each detection with an enforcing configuration policy, or with remediation scripts on a license that includes them. I would also add the Defender device risk score to the compliance policy, so a device with an active threat becomes noncompliant on its own. The connector page flags that setting as not yet configured.
+Every detection also needs a matching fix. Here the script found the gap and I corrected it by hand. At scale I would pair each detection with an enforcing configuration policy, or with remediation scripts on a license that includes them.
 
 Grace periods should come from measured reporting delays, and the notification email should state the deadline so a user knows how long they have.
 
-For Conditional Access, I would enforce in this order: MFA first, the legacy authentication block second, and the compliant-device requirement last, and only while the device shows compliant. I would require phishing-resistant MFA for admin roles in a separate policy. Local administrator accounts would move under Windows LAPS, so the `EnabledLocalAdmins` check counts one managed account with a rotated password. Last, I would export the policies with Microsoft Graph so the configuration can be reviewed and reproduced.
+For Conditional Access, I would review report-only results across many users and client types before enforcing. Here I had only my own sign-ins. I would require phishing-resistant MFA for admin roles in a separate policy. For LAPS, I would test password retrieval and the reset after use before relying on it. The attack surface reduction rules would move to Block one at a time, each after its audit data is reviewed. Last, I would export the policies with Microsoft Graph so the configuration can be reviewed and reproduced.
 
 ## Evidence
 
@@ -221,6 +287,30 @@ For Conditional Access, I would enforce in this order: MFA first, the legacy aut
 
 ![Conditional Access summary for Require compliant device on Windows, report-only on December 29. "Client apps: 1 included" is the default of all client types. The Windows Phone platform shown here has since been removed.](screenshots/ca-require-compliant-device.png)
 
+![The three Conditional Access policies on December 31: Block legacy authentication and Require MFA for all users are On, and Require compliant device on Windows is in report-only.](screenshots/ca-policies-enforced.png)
+
+![Report-only tab on one of my sign-ins before enforcement: MFA and compliant device show Report-only: Success, and the legacy authentication block shows Not applied.](screenshots/ca-report-only-results.png)
+
+![Require MFA for all users after enforcement, with State On. "Client apps: 1 included" is the default of all client types.](screenshots/ca-require-mfa-enforced.png)
+
+![Require compliant device on Windows with the Windows Phone platform removed, still in report-only.](screenshots/ca-require-compliant-device-corrected.png)
+
+![Intune Defender connector, compliance policy evaluation section, with the Windows toggle On.](screenshots/defender-compliance-connector.png)
+
+![Standard compliance policy setting: require the device to be at or under the machine risk score, set to Medium.](screenshots/compliance-risk-score-setting.png)
+
+![Per-setting compliance for the laptop: all eleven settings Compliant, including the machine risk score.](screenshots/compliance-per-setting-status.png)
+
+![The ASR - Audit policy in Intune, assigned, platform Windows.](screenshots/asr-audit-policy.png)
+
+![PowerShell on the laptop: AttackSurfaceReductionRules_Actions returns 2, the audit value, for every rule.](screenshots/asr-audit-verified.png)
+
+![Entra device settings with Microsoft Entra Local Administrator Password Solution (LAPS) set to Yes.](screenshots/laps-entra-enabled.png)
+
+![Entra password recovery page after the first LAPS run at 9:03 AM, password hidden. This run managed the wrong account.](screenshots/laps-rotation-first.png)
+
+![Entra password recovery page after the corrected run at 9:14 AM, password hidden, with the next rotation due in 30 days.](screenshots/laps-rotation-corrected.png)
+
 ## Takeaway
 
-I built Intune device compliance on one Windows 11 laptop and added a custom PowerShell check for Defender tamper protection and local administrator accounts. The check caught a real gap, which I closed by onboarding the device to Defender for Business. The agent log then showed that the fix reached Intune about a day after it reached the device. I also built three Conditional Access policies in report-only mode. I misread a summary line on two of them as a mistake, and the policy JSON showed they were correct. As of December 31, the MFA and legacy authentication policies are enforced and the compliant-device policy is still in report-only. A compliance state is a report with a delay, so I check the device and the agent log before I trust the portal.
+I built Intune device compliance on one Windows 11 laptop and added a custom PowerShell check for Defender tamper protection and local administrator accounts. The check caught a real gap, which I closed by onboarding the device to Defender for Business. The agent log then showed that the fix reached Intune about a day after it reached the device. I also built three Conditional Access policies in report-only mode. I misread a summary line on two of them as a mistake, and the policy JSON showed they were correct. As of December 31, the MFA and legacy authentication policies are enforced and the compliant-device policy is still in report-only. I also added the Defender risk score to compliance, put attack surface reduction rules in audit, and moved the local administrator account under Windows LAPS after catching LAPS managing the wrong account. A compliance state is a report with a delay, and a policy that says "succeeded" may have acted on the wrong thing, so I check the device and its logs before I trust the portal.
