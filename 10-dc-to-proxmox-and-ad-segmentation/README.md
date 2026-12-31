@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // PROXMOX VE, WINDOWS SERVER 2022, ACTIVE DIRECTORY, PFSENSE</b></sub>
+
 # The Rule Above the Ruleset: Diagnosing Shadowing Firewall Rules
 
-**Environment:** Proxmox VE 9.2, Windows Server 2022, pfSense CE 2.8.1-RELEASE, Active Directory, 802.1Q VLANs
-**Skills:** Hypervisor migration, firewall administration, least-privilege segmentation, rule diagnosis via packet analysis and firewall counters, Active Directory hardening, Windows Server administration, Kerberos authentication
-**Date:** August 8, 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>August 8, 2026</td></tr>
+<tr><th align="left">Environment</th><td>Proxmox VE 9.2, Windows Server 2022, pfSense CE 2.8.1-RELEASE, Active Directory, 802.1Q VLANs</td></tr>
+<tr><th align="left">Skills</th><td>Hypervisor migration, firewall administration, least-privilege segmentation, rule diagnosis via packet analysis and firewall counters, Active Directory hardening, Windows Server administration, Kerberos authentication</td></tr>
+</table>
+
+---
 
 I migrated my domain controller from VMware Workstation onto Proxmox, built a Windows client on a separate VLAN, and replaced the temporary allow-everything rule with a least-privilege ruleset that permits 8 TCP ports and 5 UDP ports to the DC and denies everything else. The moment I deployed the rules, the client lost the domain. When I started investigating, I discovered the rules weren't even being evaluated. A rule from an earlier lab session, one I'd written months before and forgotten I owned, sat above my new ruleset with `quick` set and was blocking everything. The firewall log gave me the tracker ID. The rule counter showed me the diagnosis. The Kerberos ticket cache gave me proof that segmentation actually worked once I fixed it.
 
@@ -192,7 +200,11 @@ Worth putting last, because it's the one that cost me the least and embarrassed 
 
 ![During the failure: rules 1, 2 and 3 all at 0/0 B while rule 4 carries 332.51 MiB](screenshots/pfsense-workstations-ruleset-shadowed.png)
 
+<sub><b>Fig 1.</b> <i>During the failure: rules 1, 2 and 3 all at 0/0 B while rule 4 carries 332.51 MiB</i></sub>
+
 ![After deleting the shadowing rule: every rule matching traffic, including 10 live states on the UDP pass](screenshots/pfsense-workstations-ruleset-working.png)
+
+<sub><b>Fig 2.</b> <i>After deleting the shadowing rule: every rule matching traffic, including 10 live states on the UDP pass</i></sub>
 
 | Rule | Shadowed | Working |
 |---|---|---|
@@ -224,7 +236,11 @@ This member is the designated primary member for this replicated folder. No user
 
 ![Intel 82574L adapter, pre-migration](screenshots/dc-ipconfig-before-vmware.png)
 
+<sub><b>Fig 3.</b> <i>Intel 82574L adapter, pre-migration</i></sub>
+
 ![Red Hat VirtIO adapter, post-migration, same IP](screenshots/dc-ipconfig-after-proxmox.png)
+
+<sub><b>Fig 4.</b> <i>Red Hat VirtIO adapter, post-migration, same IP</i></sub>
 
 The description line is the one to read. `Intel(R) 82574L` becomes `Red Hat VirtIO Ethernet Adapter`. That's the paravirtualized driver actually bound and running rather than sitting in the driver store. The adapter also renamed itself from `Ethernet0` to `Ethernet`, which is Windows detecting new hardware and building a new connection. That same event left the ghost NIC holding the old static IP.
 
@@ -232,19 +248,29 @@ The description line is the one to read. `Intel(R) 82574L` becomes `Red Hat Virt
 
 ![DC01 resolves to the single domain controller, LAB_NETS covers all four lab segments](screenshots/pfsense-ip-aliases.png)
 
+<sub><b>Fig 5.</b> <i>DC01 resolves to the single domain controller, LAB_NETS covers all four lab segments</i></sub>
+
 And the port lists, including the pinned RPC ports as a range:
 
 ![AD_TCP carries 53, 88, 135, 389, 445, 464, 3268 and the pinned range 38901:38902, AD_UDP carries 53, 88, 123, 389, 464](screenshots/pfsense-port-aliases.png)
+
+<sub><b>Fig 6.</b> <i>AD_TCP carries 53, 88, 135, 389, 445, 464, 3268 and the pinned range 38901:38902, AD_UDP carries 53, 88, 123, 389, 464</i></sub>
 
 **What it replaced:** One rule, WORKSTATIONS to SERVERS, any protocol, any port, labeled TEMPORARY:
 
 ![The temporary allow-everything rule used to complete the domain join](screenshots/pfsense-permissive-rule-temporary.png)
 
+<sub><b>Fig 7.</b> <i>The temporary allow-everything rule used to complete the domain join</i></sub>
+
 **Name resolution across the boundary, once the rules were right:**
 
 ![nslookup from the VLAN 20 client returns the domain controller SRV record with priority, weight, port 389, and the DC's address](screenshots/client-nslookup.png)
 
+<sub><b>Fig 8.</b> <i>nslookup from the VLAN 20 client returns the domain controller SRV record with priority, weight, port 389, and the DC's address</i></sub>
+
 ![The client reports itself as a member of lab.local](screenshots/client-domain-joined.png)
+
+<sub><b>Fig 9.</b> <i>The client reports itself as a member of lab.local</i></sub>
 
 **Kerberos tickets, which is the evidence that actually matters.**
 
@@ -272,6 +298,8 @@ Two ticket-granting tickets and three service tickets.
 
 ![Five cached Kerberos tickets on the VLAN 20 client, all AES-256, all issued by the domain controller on VLAN 10](screenshots/client-klist-tickets.png)
 
+<sub><b>Fig 10.</b> <i>Five cached Kerberos tickets on the VLAN 20 client, all AES-256, all issued by the domain controller on VLAN 10</i></sub>
+
 `Test-ComputerSecureChannel` returning True proves the machine account works. The ticket cache proves something stronger. Each of those three service tickets is a separate round trip to the KDC that crossed the VLAN boundary and came back. The `ldap/` ticket used TCP 389, the `cifs/` ticket used TCP 445, and the TGTs used TCP and UDP 88. Every port in `AD_TCP` that AD actually needs has a receipt in that cache. The `initial` flag on #1 means it came from a real password authentication rather than a cached credential, and `pre_authent` means the KDC challenged and the client answered. AES-256 across all 5 means no RC4 fallback anywhere in the exchange.
 
 A successful ping would have told me a route existed. This tells me a Key Distribution Center on one segment issued credentials to a client on another, through the specific ports I opened, and refused everything else.
@@ -279,6 +307,8 @@ A successful ping would have told me a route existed. This tells me a Key Distri
 **And everything outside the rule set denied, from the same machine at the same time:**
 
 ![RDP to the DC, ping to the DC, and HTTPS to the pfSense SERVERS interface all fail from the same client that just authenticated](screenshots/client-denied-rdp-ping-https.png)
+
+<sub><b>Fig 11.</b> <i>RDP to the DC, ping to the DC, and HTTPS to the pfSense SERVERS interface all fail from the same client that just authenticated</i></sub>
 
 ```
 WORKSTATIONS  USER_RULE (1786227230)  192.168.20.50:51295 -> 192.168.10.10:3389   TCP:S
@@ -288,6 +318,8 @@ WORKSTATIONS  USER_RULE (1786227230)  192.168.20.50       -> 192.168.10.1       
 ```
 
 ![The firewall log attributing each denial to rule 1786227230 by tracker ID, not to the default deny](screenshots/pfsense-firewall-block-log.png)
+
+<sub><b>Fig 12.</b> <i>The firewall log attributing each denial to rule 1786227230 by tracker ID, not to the default deny</i></sub>
 
 The 192.168.10.1:443 line is the sharpest one. SERVERS holds the `lan` role, which means it carries pfSense's implicit anti-lockout permission for management access. VLAN 20 still gets nothing. That's the boundary holding against the interface with the most inherited privilege.
 
@@ -301,6 +333,8 @@ SERVERS  USER_RULE (1786278946)  192.168.10.10:56314 -> 192.168.10.1:443  TCP:SE
 ```
 
 ![DC01 denied the pfSense web interface, attributed to rule 1786278946 by tracker ID rather than the default deny](screenshots/pfsense-admin-only-segmentation.png)
+
+<sub><b>Fig 13.</b> <i>DC01 denied the pfSense web interface, attributed to rule 1786278946 by tracker ID rather than the default deny</i></sub>
 
 Same source port on both lines a second apart, so that is a browser's SYN retransmit rather than one stray packet. The domain controller can no longer administer the firewall that segments it.
 
@@ -318,8 +352,10 @@ The VLANs still exist only inside the host. `vmbr1` has `bridge-ports none`, so 
 
 ![The SG350-10's dynamic MAC address table: the i350 (a0:36:9f) on VLAN 1 untagged, and three Proxmox VM addresses (bc:24:11) learned on GE1 in VLANs 10 and 20, the switch confirming it receives the tags and files them correctly](screenshots/switch-mat_dyn_addr.png)
 
+<sub><b>Fig 14.</b> <i>The SG350-10's dynamic MAC address table: the i350 (a0:36:9f) on VLAN 1 untagged, and three Proxmox VM addresses (bc:24:11) learned on GE1 in VLANs 10 and 20, the switch confirming it receives the tags and files them correctly</i></sub>
+
 One client tested it, not a segment's worth. The rule set is written against `WORKSTATIONS subnets` rather than a single host, but only 1 machine has ever evaluated it, so I've proven the rules work and not that the segment does.
 
 ## Takeaway
 
-I migrated a domain controller to a new hypervisor, deployed a least-privilege firewall ruleset to control its access, and then had to diagnose why the rules weren't working at all. The diagnosis came from the firewall's packet counters, which showed 3 rules with zero bytes matched while a 4th rule carried 332 megabytes, and from a packet capture on the VLAN interface. It turned out a rule from an earlier lab session was shadowing the new one. Once I removed it, the ruleset worked exactly as intended. The proof was a Kerberos ticket cache showing 5 AES-256 tickets issued across the VLAN boundary, while RDP, ICMP, and the management interface were denied by the exact same rules. The thing I'd want an interviewer to understand is that rule counters don't lie, a rule you forget you wrote is still doing exactly what you asked it to do, and the shadowing came from my own earlier work, not from a misconfiguration of the new one.
+> I migrated a domain controller to a new hypervisor, deployed a least-privilege firewall ruleset to control its access, and then had to diagnose why the rules weren't working at all. The diagnosis came from the firewall's packet counters, which showed 3 rules with zero bytes matched while a 4th rule carried 332 megabytes, and from a packet capture on the VLAN interface. It turned out a rule from an earlier lab session was shadowing the new one. Once I removed it, the ruleset worked exactly as intended. The proof was a Kerberos ticket cache showing 5 AES-256 tickets issued across the VLAN boundary, while RDP, ICMP, and the management interface were denied by the exact same rules. The thing I'd want an interviewer to understand is that rule counters don't lie, a rule you forget you wrote is still doing exactly what you asked it to do, and the shadowing came from my own earlier work, not from a misconfiguration of the new one.

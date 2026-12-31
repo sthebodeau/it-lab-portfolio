@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // WINDOWS SERVER 2022 &amp; ACTIVE DIRECTORY</b></sub>
+
 # Break-Glass Recovery of a Locked-Out Domain Controller
 
-**Environment:** Windows Server 2022, WinPE, diskpart, ntdsutil, takeown/icacls
-**Skills:** Offline recovery, DSRM password reset, privileged-access cleanup, hardening reflection
-**Date:** June 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>June 2026</td></tr>
+<tr><th align="left">Environment</th><td>Windows Server 2022, WinPE, diskpart, ntdsutil, takeown/icacls</td></tr>
+<tr><th align="left">Skills</th><td>Offline recovery, DSRM password reset, privileged-access cleanup, hardening reflection</td></tr>
+</table>
+
+---
 
 Recovering administrative access to a locked-out Windows Server domain controller from an offline boot environment, resetting the domain Administrator and DSRM passwords, then reverting the recovery method so the box was not left in a weakened state.
 
@@ -64,4 +72,4 @@ This recovery was done live, under pressure, and I moved on before capturing scr
 
 ## Takeaway
 
-I recovered a locked-out domain controller: booted offline, found the OS volume from the partition layout, used the accessibility-binary swap to get a SYSTEM shell, and reset both the domain admin and the DSRM password. The part I am proud of is the cleanup, because that swap is also an attack technique, so I restored the original binary, handed ownership back to TrustedInstaller, and removed the backup. It also taught me why a real DC needs BitLocker, since the only reason any of it worked was that the disk was not encrypted.
+> I recovered a locked-out domain controller: booted offline, found the OS volume from the partition layout, used the accessibility-binary swap to get a SYSTEM shell, and reset both the domain admin and the DSRM password. The part I am proud of is the cleanup, because that swap is also an attack technique, so I restored the original binary, handed ownership back to TrustedInstaller, and removed the backup. It also taught me why a real DC needs BitLocker, since the only reason any of it worked was that the disk was not encrypted.

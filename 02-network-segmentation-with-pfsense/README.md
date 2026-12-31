@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // ROUTING, FIREWALLS &amp; SEGMENTATION</b></sub>
+
 # Network Segmentation with pfSense
 
-**Environment:** pfSense 2.8.1, VMware host-only networks, Windows DHCP/DNS
-**Skills:** Router-on-a-stick, inter-segment firewall rules, default-deny, log-verified policy
-**Date:** June 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>June 2026</td></tr>
+<tr><th align="left">Environment</th><td>pfSense 2.8.1, VMware host-only networks, Windows DHCP/DNS</td></tr>
+<tr><th align="left">Skills</th><td>Router-on-a-stick, inter-segment firewall rules, default-deny, log-verified policy</td></tr>
+</table>
+
+---
 
 Using pfSense as a router-on-a-stick to carve three isolated segments, writing inter-segment firewall rules, and proving that a workstation cannot reach the domain controller while an admin segment can, with the firewall log attributing every drop to the rule I wrote.
 
@@ -66,22 +74,40 @@ One correction to my June self. I wrote LDAP as 389/636 and only opened 389, bec
 
 ![Client02 on WORKSTATIONS pulling a correct lease: 192.168.20.50, gateway .20.1, DNS pointed at the DC (192.168.10.10), suffix lab.local.](screenshots/client02-vmnet3-lease.png)
 
+<sub><b>Fig 1.</b> <i>Client02 on WORKSTATIONS pulling a correct lease: 192.168.20.50, gateway .20.1, DNS pointed at the DC (192.168.10.10), suffix lab.local.</i></sub>
+
 ![The bug: every ping times out, including the local gateway .20.1, which told me the top rule was not matching at all rather than just blocking the DC.](screenshots/client02-vmnet3-ping-test.png)
+
+<sub><b>Fig 2.</b> <i>The bug: every ping times out, including the local gateway .20.1, which told me the top rule was not matching at all rather than just blocking the DC.</i></sub>
 
 ![The buggy rules: protocol "IPv4 TCP" on all three (does not match ICMP), and source/destination set to "address" (the interface IP only) instead of the subnet.](screenshots/workstations-rules-before.png)
 
+<sub><b>Fig 3.</b> <i>The buggy rules: protocol "IPv4 TCP" on all three (does not match ICMP), and source/destination set to "address" (the interface IP only) instead of the subnet.</i></sub>
+
 ![The corrected rules: protocol any, source WORKSTATIONS subnets, destinations SERVERS and ADMIN subnets, the two blocks above the pass.](screenshots/workstations-rules-after.png)
+
+<sub><b>Fig 4.</b> <i>The corrected rules: protocol any, source WORKSTATIONS subnets, destinations SERVERS and ADMIN subnets, the two blocks above the pass.</i></sub>
 
 ![Clean baseline after the fix: gateway .20.1, pfSense .10.1, and the DC .10.10 all reply, the DC at TTL=127 (one hop through pfSense, so traffic really is routing).](screenshots/client02-vmnet3-ping-test-pass.png)
 
+<sub><b>Fig 5.</b> <i>Clean baseline after the fix: gateway .20.1, pfSense .10.1, and the DC .10.10 all reply, the DC at TTL=127 (one hop through pfSense, so traffic really is routing).</i></sub>
+
 ![Segmentation working from WORKSTATIONS: ping to the DC times out, ping to 8.8.8.8 replies, and google.com fails to resolve because DNS lives on the now-unreachable DC. All three are exactly the expected behavior.](screenshots/client02-vmnet3-dc-dns-ping-fail.png)
+
+<sub><b>Fig 6.</b> <i>Segmentation working from WORKSTATIONS: ping to the DC times out, ping to 8.8.8.8 replies, and google.com fails to resolve because DNS lives on the now-unreachable DC. All three are exactly the expected behavior.</i></sub>
 
 ![The firewall log proving my rule fired: WORKSTATIONS interface, source 192.168.20.50 to 192.168.10.10, blocked, attributed to `USER_RULE` (not the default deny). The repeats on different ports are the client's DNS retries against the DC, all denied.](screenshots/pfsense-firewall-logs-block.png)
 
+<sub><b>Fig 7.</b> <i>The firewall log proving my rule fired: WORKSTATIONS interface, source 192.168.20.50 to 192.168.10.10, blocked, attributed to `USER_RULE` (not the default deny). The repeats on different ports are the client's DNS retries against the DC, all denied.</i></sub>
+
 ![The contrast that completes the story: the same Client02 moved to ADMIN pulls 192.168.30.50 and the ping to the same DC now succeeds, TTL=127. Only the segment changed, which isolates the firewall policy as the one thing deciding access.](screenshots/client02-vmnet4-admin-ping-pass.png)
+
+<sub><b>Fig 8.</b> <i>The contrast that completes the story: the same Client02 moved to ADMIN pulls 192.168.30.50 and the ping to the same DC now succeeds, TTL=127. Only the segment changed, which isolates the firewall policy as the one thing deciding access.</i></sub>
 
 ![The ADMIN rule that allows it: a single pass from ADMIN subnets to any, the jump zone.](screenshots/admins-rules.png)
 
+<sub><b>Fig 9.</b> <i>The ADMIN rule that allows it: a single pass from ADMIN subnets to any, the jump zone.</i></sub>
+
 ## Takeaway
 
-I proved segmentation by moving one client between segments: from the workstation segment the ping to the DC times out and the firewall log shows my rule dropping it; from the admin segment the same ping to the same DC succeeds. When I ran this, the segments were VMware host-only networks, which carry no 802.1Q tags, so each one was the equivalent of an access VLAN. They are tagged VLANs on a Proxmox bridge now and the rules moved over without a rewrite, which is the argument for learning the firewall logic before the switching CLI. And the real-world wrinkle I learned is you cannot blanket-block a workstation from the DC, you allow the AD ports and block the management plane instead. I went and did that in August.
+> I proved segmentation by moving one client between segments: from the workstation segment the ping to the DC times out and the firewall log shows my rule dropping it; from the admin segment the same ping to the same DC succeeds. When I ran this, the segments were VMware host-only networks, which carry no 802.1Q tags, so each one was the equivalent of an access VLAN. They are tagged VLANs on a Proxmox bridge now and the rules moved over without a rewrite, which is the argument for learning the firewall logic before the switching CLI. And the real-world wrinkle I learned is you cannot blanket-block a workstation from the DC, you allow the AD ports and block the management plane instead. I went and did that in August.

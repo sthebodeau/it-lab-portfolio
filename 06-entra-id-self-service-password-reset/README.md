@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // MICROSOFT 365 &amp; ENTRA ID</b></sub>
+
 # Self-Service Password Reset in Microsoft 365 / Entra ID
 
-**Environment:** Microsoft 365 Business Premium, Microsoft Entra ID P1, SSPR, Microsoft Authenticator
-**Skills:** Entra ID identity administration, scoped SSPR rollout, combined security-info registration, MFA methods policy, audit reporting
-**Date:** June 28, 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>June 28, 2026</td></tr>
+<tr><th align="left">Environment</th><td>Microsoft 365 Business Premium, Microsoft Entra ID P1, SSPR, Microsoft Authenticator</td></tr>
+<tr><th align="left">Skills</th><td>Entra ID identity administration, scoped SSPR rollout, combined security-info registration, MFA methods policy, audit reporting</td></tr>
+</table>
+
+---
 
 I enabled Self-Service Password Reset on a live Microsoft 365 Business Premium tenant, locked it down to a pilot group, and watched a test user reset their own password with two identity checks, no help desk call. The full flow showed up in the audit log from start to finish.
 
@@ -77,24 +85,44 @@ Two methods is the right starting floor, but on a production tenant I would push
 
 ![The pilot cohort: a cloud Security group with assigned membership, holding the single test user the entire rollout is scoped to.](screenshots/entra-sspr-pilot-group.png)
 
+<sub><b>Fig 1.</b> <i>The pilot cohort: a cloud Security group with assigned membership, holding the single test user the entire rollout is scoped to.</i></sub>
+
 ![SSPR enabled and pinned to the SSPR-Pilot group, not All users. This scoping decision is what makes this safe to run on a live tenant.](screenshots/entra-sspr-properties-scoped.png)
+
+<sub><b>Fig 2.</b> <i>SSPR enabled and pinned to the SSPR-Pilot group, not All users. This scoping decision is what makes this safe to run on a live tenant.</i></sub>
 
 ![Reset requires two methods. The page now only carries the "number required" setting and points to the auth methods policy for everything else, alongside the March 2027 security-questions retirement banner.](screenshots/entra-sspr-auth-methods.png)
 
+<sub><b>Fig 3.</b> <i>Reset requires two methods. The page now only carries the "number required" setting and points to the auth methods policy for everything else, alongside the March 2027 security-questions retirement banner.</i></sub>
+
 ![The unified Authentication methods policy, the single source of truth for both MFA and reset: Microsoft Authenticator and Email OTP enabled, SMS and voice off.](screenshots/entra-authmethods-policy.png)
+
+<sub><b>Fig 4.</b> <i>The unified Authentication methods policy, the single source of truth for both MFA and reset: Microsoft Authenticator and Email OTP enabled, SMS and voice off.</i></sub>
 
 ![Registration enforced at next sign-in, with a 180-day re-confirmation interval to keep credentials current.](screenshots/entra-sspr-registration-scope.png)
 
+<sub><b>Fig 5.</b> <i>Registration enforced at next sign-in, with a 180-day re-confirmation interval to keep credentials current.</i></sub>
+
 ![Reset notifications on for users and for admin-on-admin resets, creating an audit trail for every reset event.](screenshots/entra-sspr-notification-scope.png)
+
+<sub><b>Fig 6.</b> <i>Reset notifications on for users and for admin-on-admin resets, creating an audit trail for every reset event.</i></sub>
 
 ![The user side: sspr.test01 registered with Microsoft Authenticator and email, the two factors the reset requires.](screenshots/entra-sspr-user-securityinfo.png)
 
+<sub><b>Fig 7.</b> <i>The user side: sspr.test01 registered with Microsoft Authenticator and email, the two factors the reset requires.</i></sub>
+
 ![The reset in action: verification step 1, then step 2, before any new password. Visible proof that the two-method requirement is enforced.](screenshots/entra-sspr-reset-verify.png)
+
+<sub><b>Fig 8.</b> <i>The reset in action: verification step 1, then step 2, before any new password. Visible proof that the two-method requirement is enforced.</i></sub>
 
 ![The success screen: the user recovered their own account with zero help desk involvement.](screenshots/entra-sspr-reset-success.png)
 
+<sub><b>Fig 9.</b> <i>The success screen: the user recovered their own account with zero help desk involvement.</i></sub>
+
 ![The full self-service reset captured in the audit log, every verification step logged as Success. Proof it is auditable, not just working.](screenshots/entra-sspr-audit-log.png)
+
+<sub><b>Fig 10.</b> <i>The full self-service reset captured in the audit log, every verification step logged as Success. Proof it is auditable, not just working.</i></sub>
 
 ## Takeaway
 
-I rolled out Self-Service Password Reset on a live Microsoft 365 tenant the right way: scoped to a pilot group so it never touched a real account, requiring two identity checks, and proven end to end by having a test user reset their own password and watching every step land in the audit log. A help desk lives on the principle that the best ticket is the one that never reaches the desk. Every password a user can safely reset on their own is time the desk gets back, and doing it scoped-first is how you deliver that to a real tenant without breaking anyone's morning.
+> I rolled out Self-Service Password Reset on a live Microsoft 365 tenant the right way: scoped to a pilot group so it never touched a real account, requiring two identity checks, and proven end to end by having a test user reset their own password and watching every step land in the audit log. A help desk lives on the principle that the best ticket is the one that never reaches the desk. Every password a user can safely reset on their own is time the desk gets back, and doing it scoped-first is how you deliver that to a real tenant without breaking anyone's morning.

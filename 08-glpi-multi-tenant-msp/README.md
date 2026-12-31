@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // GLPI MULTI-TENANT MSP</b></sub>
+
 # One GLPI, Four Clients: Building a Multi-Tenant MSP Against the API
 
-**Environment:** GLPI 11.0.8, AlmaLinux 10, Node 24 (native fetch), GLPI REST API v2.3 (OAuth2) + v1 (legacy session), MariaDB, system cron
-**Skills:** Multi-tenant ITSM design, entity isolation, SLA/OLA modeling, business rules and approval routing, REST API automation, idempotent provisioning scripts, cron automation, reporting and query validation
-**Date:** July 11, 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>July 11, 2026</td></tr>
+<tr><th align="left">Environment</th><td>GLPI 11.0.8, AlmaLinux 10, Node 24 (native fetch), GLPI REST API v2.3 (OAuth2) + v1 (legacy session), MariaDB, system cron</td></tr>
+<tr><th align="left">Skills</th><td>Multi-tenant ITSM design, entity isolation, SLA/OLA modeling, business rules and approval routing, REST API automation, idempotent provisioning scripts, cron automation, reporting and query validation</td></tr>
+</table>
+
+---
 
 I took a working single-tenant GLPI instance and turned it into a managed service provider running four client companies out of one box: isolated entities, per-client SLAs on per-client business calendars, internal OLA escalation, and a reporting layer. Every phase was scripted against the GLPI API, 815 objects provisioned with 0 failures, and the four bugs I had to dig out are the reason I would trust the result.
 
@@ -214,8 +222,10 @@ Two of the reports return numbers that need saying out loud, because a portfolio
 
 ![The proof that ran without me: the weekly backup check spawning on schedule at 09:00 on 2026-07-13, one ticket per client entity, each carrying its template checklist and routed to Tier 1 by category.](screenshots/glpi-msp-recurrent-spawn.png)
 
+<sub><b>Fig 1.</b> <i>The proof that ran without me: the weekly backup check spawning on schedule at 09:00 on 2026-07-13, one ticket per client entity, each carrying its template checklist and routed to Tier 1 by category.</i></sub>
+
 More screenshots for this lab (entity tree, SLA lists, the saved-search bisect, cron timestamps before and after) are being captured and will be added here.
 
 ## Takeaway
 
-I turned a single-tenant GLPI instance into a 4-client MSP with isolated entities, per-client SLAs on per-client calendars, internal OLA escalation, and a reporting layer, and I built all of it by script against an API whose legacy half is undocumented. 815 objects, 0 failures. The work I'd actually talk about in an interview is the debugging: an empty error message that turned out to name the field I wasn't sending, a search API that answered every query wrong without ever raising an error, a cron that had never once run, and an OLA that was attached to nothing because 3 correct components had a broken chain between them. Every one of those was invisible from the UI, and every one of them was found by checking the result against the underlying data instead of against the tool's own report of itself. Build it, then go verify it somewhere the tool isn't the one grading its own work.
+> I turned a single-tenant GLPI instance into a 4-client MSP with isolated entities, per-client SLAs on per-client calendars, internal OLA escalation, and a reporting layer, and I built all of it by script against an API whose legacy half is undocumented. 815 objects, 0 failures. The work I'd actually talk about in an interview is the debugging: an empty error message that turned out to name the field I wasn't sending, a search API that answered every query wrong without ever raising an error, a cron that had never once run, and an OLA that was attached to nothing because 3 correct components had a broken chain between them. Every one of those was invisible from the UI, and every one of them was found by checking the result against the underlying data instead of against the tool's own report of itself. Build it, then go verify it somewhere the tool isn't the one grading its own work.

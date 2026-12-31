@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // PFSENSE ON PROXMOX VE</b></sub>
+
 # Zero Rules Rewritten: Moving a Firewall Between Hypervisors
 
-**Environment:** Proxmox VE 9.2, pfSense CE 2.8.1-RELEASE, VMware Workstation, Linux bridges with 802.1Q VLANs, Alpine Linux live
-**Skills:** Hypervisor migration, firewall administration, 802.1Q VLAN trunking, network segmentation, configuration restore, rollback planning, out-of-band recovery
-**Date:** August 2, 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>August 2, 2026</td></tr>
+<tr><th align="left">Environment</th><td>Proxmox VE 9.2, pfSense CE 2.8.1-RELEASE, VMware Workstation, Linux bridges with 802.1Q VLANs, Alpine Linux live</td></tr>
+<tr><th align="left">Skills</th><td>Hypervisor migration, firewall administration, 802.1Q VLAN trunking, network segmentation, configuration restore, rollback planning, out-of-band recovery</td></tr>
+</table>
+
+---
 
 I moved my pfSense firewall from VMware Workstation onto Proxmox without rewriting a single firewall rule, and rebuilt three lab segments that used to be separate virtual networks as real 802.1Q tagged VLANs on one trunk. I locked myself out of the web interface twice along the way. Both times the way back in was a design decision I'd made before I started.
 
@@ -218,4 +226,4 @@ WAN-side management access was still open when I finished this session, narrowed
 
 ## Takeaway
 
-I moved a running firewall between hypervisors by restoring its configuration rather than converting its disk, which meant the migration was reversible at every step and no firewall rule had to be rewritten. The interesting part was the two lockouts. Both came from the same mistake, assuming a rule worked rather than confirming it fired, and both were recoverable only because I'd decided up front that the hypervisor's management address would never route through the firewall it hosts. The thing I'd want someone to take from this is the difference between a packet dropped by `USER_RULE` and one dropped by the default deny: they look identical from the client, and only one of them proves your ruleset survived.
+> I moved a running firewall between hypervisors by restoring its configuration rather than converting its disk, which meant the migration was reversible at every step and no firewall rule had to be rewritten. The interesting part was the two lockouts. Both came from the same mistake, assuming a rule worked rather than confirming it fired, and both were recoverable only because I'd decided up front that the hypervisor's management address would never route through the firewall it hosts. The thing I'd want someone to take from this is the difference between a packet dropped by `USER_RULE` and one dropped by the default deny: they look identical from the client, and only one of them proves your ruleset survived.

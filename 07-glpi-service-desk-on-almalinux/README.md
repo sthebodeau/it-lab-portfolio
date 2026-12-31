@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // GLPI ON ALMALINUX 10</b></sub>
+
 # Building a GLPI Service Desk on AlmaLinux: Catalog, SSO, and Email-to-Ticket
 
-**Environment:** AlmaLinux 10, Apache (httpd), PHP 8.3, MariaDB, GLPI, Microsoft Entra ID (SAML), SMTP2GO
-**Skills:** Linux server administration, LAMP stack, SELinux, ITSM service catalog design, SAML SSO, email-to-ticket, SMTP relay troubleshooting
-**Date:** June 29, 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>June 29, 2026</td></tr>
+<tr><th align="left">Environment</th><td>AlmaLinux 10, Apache (httpd), PHP 8.3, MariaDB, GLPI, Microsoft Entra ID (SAML), SMTP2GO</td></tr>
+<tr><th align="left">Skills</th><td>Linux server administration, LAMP stack, SELinux, ITSM service catalog design, SAML SSO, email-to-ticket, SMTP relay troubleshooting</td></tr>
+</table>
+
+---
 
 I stood up a working ITSM service desk on a self-managed AlmaLinux server: a real service catalog with per-category intake, single sign-on through Entra ID, email-to-ticket over IMAP, and outbound notifications through a relay after the host blocked direct SMTP.
 
@@ -132,52 +140,100 @@ For a real deployment I would not run the database on the same box as the app, a
 
 ![The provider-edge firewall: a default-deny allowlist in both directions, with inbound limited to SSH (from my admin IP), HTTP, and HTTPS, and egress scoped to only the destinations GLPI needs.](screenshots/glpi-do-cloud-firewall.png)
 
+<sub><b>Fig 1.</b> <i>The provider-edge firewall: a default-deny allowlist in both directions, with inbound limited to SSH (from my admin IP), HTTP, and HTTPS, and egress scoped to only the destinations GLPI needs.</i></sub>
+
 ![The host firewall behind it: firewalld allowing HTTP and HTTPS to anyone while SSH answers only my admin IP, the second of the two enforcement layers.](screenshots/glpi-vps-firewalld.png)
+
+<sub><b>Fig 2.</b> <i>The host firewall behind it: firewalld allowing HTTP and HTTPS to anyone while SSH answers only my admin IP, the second of the two enforcement layers.</i></sub>
 
 ![SSH locked to key-only auth with root login disabled, and the key exchange showing a post-quantum method first, the OpenSSH 9.9 hardening AlmaLinux 10 makes available.](screenshots/glpi-vps-sshd-hardened.png)
 
+<sub><b>Fig 3.</b> <i>SSH locked to key-only auth with root login disabled, and the key exchange showing a post-quantum method first, the OpenSSH 9.9 hardening AlmaLinux 10 makes available.</i></sub>
+
 ![The post-quantum key exchange in detail: the methods this OpenSSH build supports and the effective negotiation order, with a PQ method ahead of the classical curves.](screenshots/glpi-vps-sshd-kex.png)
+
+<sub><b>Fig 4.</b> <i>The post-quantum key exchange in detail: the methods this OpenSSH build supports and the effective negotiation order, with a PQ method ahead of the classical curves.</i></sub>
 
 ![A non-root administrative user in the wheel and sshusers groups, the account used for day-to-day administration once root SSH login was disabled.](screenshots/glpi-vps-daily-user.png)
 
+<sub><b>Fig 5.</b> <i>A non-root administrative user in the wheel and sshusers groups, the account used for day-to-day administration once root SSH login was disabled.</i></sub>
+
 ![Unattended security updates: the dnf-automatic timer enabled and scheduled, so the box patches itself between build sessions.](screenshots/glpi-vps-dnf-automatic.png)
+
+<sub><b>Fig 6.</b> <i>Unattended security updates: the dnf-automatic timer enabled and scheduled, so the box patches itself between build sessions.</i></sub>
 
 ![Before: MariaDB listening on all interfaces (0.0.0.0 and [::]), the package default.](screenshots/glpi-vps-mariadb-listen-before.png)
 
+<sub><b>Fig 7.</b> <i>Before: MariaDB listening on all interfaces (0.0.0.0 and [::]), the package default.</i></sub>
+
 ![After: MariaDB bound to 127.0.0.1 only, so the database socket sits on no routable interface even with both firewalls in place.](screenshots/glpi-vps-mariadb-listen-after.png)
+
+<sub><b>Fig 8.</b> <i>After: MariaDB bound to 127.0.0.1 only, so the database socket sits on no routable interface even with both firewalls in place.</i></sub>
 
 ![PHP 8.3.31, the default on AlmaLinux 10 and above GLPI 11's 8.2 minimum, confirmed before the install.](screenshots/glpi-php-version.png)
 
+<sub><b>Fig 9.</b> <i>PHP 8.3.31, the default on AlmaLinux 10 and above GLPI 11's 8.2 minimum, confirmed before the install.</i></sub>
+
 ![Before: the GLPI files and config directories under the read-only httpd_sys_content_t type, which would block the installer from writing them under enforcing SELinux.](screenshots/glpi-selinux-httpd-before.png)
+
+<sub><b>Fig 10.</b> <i>Before: the GLPI files and config directories under the read-only httpd_sys_content_t type, which would block the installer from writing them under enforcing SELinux.</i></sub>
 
 ![After: restorecon relabeling those trees to the read-write httpd_sys_rw_content_t type, the correct fix that lets GLPI write its data without disabling SELinux.](screenshots/glpi-selinux-httpd-after.png)
 
+<sub><b>Fig 11.</b> <i>After: restorecon relabeling those trees to the read-write httpd_sys_rw_content_t type, the correct fix that lets GLPI write its data without disabling SELinux.</i></sub>
+
 ![SELinux httpd booleans enabled so the web server can reach the network and send mail under enforcing mode.](screenshots/glpi-selinux-booleans.png)
+
+<sub><b>Fig 12.</b> <i>SELinux httpd booleans enabled so the web server can reach the network and send mail under enforcing mode.</i></sub>
 
 ![The GLPI 11 installer's environment check: every required and security prerequisite passing, including all mandatory PHP extensions.](screenshots/glpi-install-wizard-1.png)
 
+<sub><b>Fig 13.</b> <i>The GLPI 11 installer's environment check: every required and security prerequisite passing, including all mandatory PHP extensions.</i></sub>
+
 ![The rest of the environment check: the only advisories are two expected yellows, a redundant SELinux DB boolean and the emulated sodium polyfill, nothing blocking.](screenshots/glpi-install-wizard-2.png)
+
+<sub><b>Fig 14.</b> <i>The rest of the environment check: the only advisories are two expected yellows, a redundant SELinux DB boolean and the emulated sodium polyfill, nothing blocking.</i></sub>
 
 ![Installation complete: schema created, default data imported, and security keys generated on the self-managed stack.](screenshots/glpi-install-wizard-complete.png)
 
+<sub><b>Fig 15.</b> <i>Installation complete: schema created, default data imported, and security keys generated on the self-managed stack.</i></sub>
+
 ![GLPI served over HTTPS with a valid certificate, the prerequisite for a real SSO reply URL.](screenshots/glpi-https-login.png)
+
+<sub><b>Fig 16.</b> <i>GLPI served over HTTPS with a valid certificate, the prerequisite for a real SSO reply URL.</i></sub>
 
 ![The service catalog: a two-level ITIL category tree (Hardware, Software, Access, and Network, each with sub-categories) so requests sort into real queues instead of one free-text pile.](screenshots/glpi-service-catalog.png)
 
+<sub><b>Fig 17.</b> <i>The service catalog: a two-level ITIL category tree (Hardware, Software, Access, and Network, each with sub-categories) so requests sort into real queues instead of one free-text pile.</i></sub>
+
 ![The intake form's ticket destination: form answers mapped into the ticket, with the ITIL category and urgency pulled straight from the requester's selections, the routing equivalent of a KACE ticket rule expressed in the form.](screenshots/glpi-intake-template.png)
+
+<sub><b>Fig 18.</b> <i>The intake form's ticket destination: form answers mapped into the ticket, with the ITIL category and urgency pulled straight from the requester's selections, the routing equivalent of a KACE ticket rule expressed in the form.</i></sub>
 
 ![The same form as the requester sees it in the self-service catalog: a category dropdown, a description field, and urgency, the front end of the answer-to-ticket mapping above.](screenshots/glpi-intake-preview.png)
 
+<sub><b>Fig 19.</b> <i>The same form as the requester sees it in the self-service catalog: a category dropdown, a description field, and urgency, the front end of the answer-to-ticket mapping above.</i></sub>
+
 ![The plugin's authentication log after a federated login: both SAML Authed and GLPI Authed show Yes for the session, proving the Entra round-trip and the GLPI sign-in completed end to end.](screenshots/glpi-sso-login-success.png)
+
+<sub><b>Fig 20.</b> <i>The plugin's authentication log after a federated login: both SAML Authed and GLPI Authed show Yes for the session, proving the Entra round-trip and the GLPI sign-in completed end to end.</i></sub>
 
 ![The GLPI mail collector reading a shared Microsoft 365 mailbox: M365 IMAP over SSL with OAuth and no stored password, the connection string showing the imap-oauth provider, logging in as the support inbox through delegated access.](screenshots/glpi-imap-receiver.png)
 
+<sub><b>Fig 21.</b> <i>The GLPI mail collector reading a shared Microsoft 365 mailbox: M365 IMAP over SSL with OAuth and no stored password, the connection string showing the imap-oauth provider, logging in as the support inbox through delegated access.</i></sub>
+
 ![A ticket opened straight from an inbound email, its request source recorded as E-Mail and status New, with no self-service portal involved.](screenshots/glpi-imap-ticket.png)
+
+<sub><b>Fig 22.</b> <i>A ticket opened straight from an inbound email, its request source recorded as E-Mail and status New, with no self-service portal involved.</i></sub>
 
 ![Diagnosing the mail path with netcat: outbound port 25 is unreachable and even submission port 587 times out against every relay address, while port 2525 connects. The block is upstream at the provider, which is why notifications have to go through a relay on the open port.](screenshots/glpi-smtp-port-block.png)
 
+<sub><b>Fig 23.</b> <i>Diagnosing the mail path with netcat: outbound port 25 is unreachable and even submission port 587 times out against every relay address, while port 2525 connects. The block is upstream at the provider, which is why notifications have to go through a relay on the open port.</i></sub>
+
 ![GLPI's send-test transcript through the SMTP2GO relay: STARTTLS negotiated, authentication succeeded, and the message accepted with a 250 OK, GLPI reporting Success. The outbound path works end to end after the port 25 and 587 block.](screenshots/glpi-smtp2go-relay.png)
+
+<sub><b>Fig 24.</b> <i>GLPI's send-test transcript through the SMTP2GO relay: STARTTLS negotiated, authentication succeeded, and the message accepted with a 250 OK, GLPI reporting Success. The outbound path works end to end after the port 25 and 587 block.</i></sub>
 
 ## Takeaway
 
-I built a full ITSM service desk on a self-managed AlmaLinux server: a real service catalog with per-category intake, Entra ID single sign-on, and email-to-ticket, then made outbound notifications work by diagnosing a blocked SMTP port and routing through a relay. The part that matters is that I ran the same concepts a commercial service desk like KACE implements, queues, ticket rules, SSO, and email-to-ticket, so I understand what the tool is doing underneath rather than just clicking through it. A config that looks correct and a config that works are two different things, and I test the outcome.
+> I built a full ITSM service desk on a self-managed AlmaLinux server: a real service catalog with per-category intake, Entra ID single sign-on, and email-to-ticket, then made outbound notifications work by diagnosing a blocked SMTP port and routing through a relay. The part that matters is that I ran the same concepts a commercial service desk like KACE implements, queues, ticket rules, SSO, and email-to-ticket, so I understand what the tool is doing underneath rather than just clicking through it. A config that looks correct and a config that works are two different things, and I test the outcome.

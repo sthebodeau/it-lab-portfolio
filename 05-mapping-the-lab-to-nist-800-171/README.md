@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // SECURITY FRAMEWORKS &amp; COMPLIANCE</b></sub>
+
 # Mapping a Home Lab to NIST 800-171 Controls
 
-**Environment:** NIST 800-171, NIST 800-53, RMF
-**Skills:** Control-family mapping, RMF lifecycle, compliance vocabulary
-**Date:** June 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>June 2026</td></tr>
+<tr><th align="left">Environment</th><td>NIST 800-171, NIST 800-53, RMF</td></tr>
+<tr><th align="left">Skills</th><td>Control-family mapping, RMF lifecycle, compliance vocabulary</td></tr>
+</table>
+
+---
 
 Taking the hands-on home-lab builds I ran (Active Directory hardening, a domain-controller backup-and-restore drill, pfSense network segmentation, and a break-glass DC recovery) and mapping each one to the NIST 800-171 control family it satisfies, so a configuration I built can be named by its control rather than described in the abstract.
 
@@ -38,4 +46,4 @@ This is a control-mapping exercise on a home lab, not a formal authorization. I 
 
 ## Takeaway
 
-I mapped every lab I built to its NIST 800-171 family, so I can point at the password policy and call it identification and authentication, the logging and call it audit and accountability, the segmentation and call it system and communications protection. The frameworks are the same documentation and traceability discipline the labs were already run with, applied to information systems, and knowing where a control like disaster recovery actually lives (800-53 CP, not 800-171) is what separates understanding the frameworks from reciting them.
+> I mapped every lab I built to its NIST 800-171 family, so I can point at the password policy and call it identification and authentication, the logging and call it audit and accountability, the segmentation and call it system and communications protection. The frameworks are the same documentation and traceability discipline the labs were already run with, applied to information systems, and knowing where a control like disaster recovery actually lives (800-53 CP, not 800-171) is what separates understanding the frameworks from reciting them.

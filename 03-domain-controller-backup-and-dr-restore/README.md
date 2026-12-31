@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // WINDOWS SERVER 2022 &amp; ACTIVE DIRECTORY</b></sub>
+
 # Domain Controller Backup and Disaster-Recovery Restore
 
-**Environment:** Windows Server 2022, Windows Server Backup, AD Recycle Bin, DSRM, ntdsutil
-**Skills:** System-state backup, object-level recovery, authoritative restore, dcdiag validation
-**Date:** June 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>June 2026</td></tr>
+<tr><th align="left">Environment</th><td>Windows Server 2022, Windows Server Backup, AD Recycle Bin, DSRM, ntdsutil</td></tr>
+<tr><th align="left">Skills</th><td>System-state backup, object-level recovery, authoritative restore, dcdiag validation</td></tr>
+</table>
+
+---
 
 A full disaster-recovery drill on a domain controller, not just a backup but an actual restore, proving both recovery paths: AD Recycle Bin for everyday deleted objects, and a DSRM authoritative restore from a system-state backup for a lost OU. The visible payoff: a department's mapped drive vanished with its OU and came back with the restore.
 
@@ -88,34 +96,64 @@ This drill is one copy on one disk inside the same VM, which is fine for practic
 
 ![The safety net first: the VMware snapshot taken before anything destructive.](screenshots/vmware-initial-backup.png)
 
+<sub><b>Fig 1.</b> <i>The safety net first: the VMware snapshot taken before anything destructive.</i></sub>
+
 ![Part A: the full `-allCritical -systemState` backup completing to `E:`.](screenshots/wbadmin-backup-initial.png)
+
+<sub><b>Fig 2.</b> <i>Part A: the full `-allCritical -systemState` backup completing to `E:`.</i></sub>
 
 ![The recorded version identifier 06/21/2026-13:02, with System State confirmed in the image.](screenshots/wbadmin-get-versions.png)
 
+<sub><b>Fig 3.</b> <i>The recorded version identifier 06/21/2026-13:02, with System State confirmed in the image.</i></sub>
+
 ![Part B: the AD Recycle Bin enabled, with a populated `EnabledScopes`.](screenshots/ad-ps-recycle-bin.png)
+
+<sub><b>Fig 4.</b> <i>Part B: the AD Recycle Bin enabled, with a populated `EnabledScopes`.</i></sub>
 
 ![The everyday case in one arc: `steven.tech` deleted, then restored to the same DN and same SID.](screenshots/recycle-bin-restore.png)
 
+<sub><b>Fig 5.</b> <i>The everyday case in one arc: `steven.tech` deleted, then restored to the same DN and same SID.</i></sub>
+
 ![Part C "before": `it_tech` logged into Client02 with the Department (I:) drive mapped, the thing we are about to lose.](screenshots/before-it_tech-drive-mapped.jpg)
+
+<sub><b>Fig 6.</b> <i>Part C "before": `it_tech` logged into Client02 with the Department (I:) drive mapped, the thing we are about to lose.</i></sub>
 
 ![The break: clearing accidental-deletion protection and deleting the whole `OU=IT` subtree.](screenshots/ad-ps-it_ou-deletion.png)
 
+<sub><b>Fig 7.</b> <i>The break: clearing accidental-deletion protection and deleting the whole `OU=IT` subtree.</i></sub>
+
 ![Proof it is gone: both the user and the OU return not-found.](screenshots/ad-it-ou-deleted.png)
+
+<sub><b>Fig 8.</b> <i>Proof it is gone: both the user and the OU return not-found.</i></sub>
 
 ![The break from the client side: `it_tech` can no longer log into Client02 because the account no longer exists.](screenshots/client02-it_tech-login-fail.jpg)
 
+<sub><b>Fig 9.</b> <i>The break from the client side: `it_tech` can no longer log into Client02 because the account no longer exists.</i></sub>
+
 ![The system-state recovery completing in DSRM.](screenshots/wbadmin-systemstate-recovery-complete.png)
+
+<sub><b>Fig 10.</b> <i>The system-state recovery completing in DSRM.</i></sub>
 
 ![The authoritative restore: 7 records updated, the back-link LDIF written, completed successfully.](screenshots/ntdsutil-auth-restore.png)
 
+<sub><b>Fig 11.</b> <i>The authoritative restore: 7 records updated, the back-link LDIF written, completed successfully.</i></sub>
+
 ![One of the two event-log-scraping failures, showing the stale DSRM-window events being flagged (note the Safe-Boot-window timestamps).](screenshots/dc-diag.png)
+
+<sub><b>Fig 12.</b> <i>One of the two event-log-scraping failures, showing the stale DSRM-window events being flagged (note the Safe-Boot-window timestamps).</i></sub>
 
 ![The same `dcdiag` run passing every test that checks live directory state (CrossRefValidation, LocatorCheck, Intersite, VerifyReferences).](screenshots/dcdiag-clean-end.png)
 
+<sub><b>Fig 13.</b> <i>The same `dcdiag` run passing every test that checks live directory state (CrossRefValidation, LocatorCheck, Intersite, VerifyReferences).</i></sub>
+
 ![The objects back: `OU=IT` and `it_tech` present, and `GG_IT_Users` membership re-established by the back-link LDIF.](screenshots/ad-it_tech-restored.png)
+
+<sub><b>Fig 14.</b> <i>The objects back: `OU=IT` and `it_tech` present, and `GG_IT_Users` membership re-established by the back-link LDIF.</i></sub>
 
 ![The payoff: `it_tech` logs into Client02 again and the Department (I:) drive has re-mapped. The recovery is proven end to end, not just in the directory.](screenshots/after-it_tech-drive-mapped.jpg)
 
+<sub><b>Fig 15.</b> <i>The payoff: `it_tech` logs into Client02 again and the Department (I:) drive has re-mapped. The recovery is proven end to end, not just in the directory.</i></sub>
+
 ## Takeaway
 
-I deleted an entire department OU and brought it back from a system-state backup with an authoritative restore, proving it the visible way: a user's mapped drive disappeared with the OU and returned with the recovery. The part I am proudest of is that `dcdiag` showed two red tests and I read them instead of reverting, because they only scraped the event log from the Safe-Boot window where NTDS does not run, and every live-state test passed. You learn to read a restore's output on a calm Saturday, not during the outage.
+> I deleted an entire department OU and brought it back from a system-state backup with an authoritative restore, proving it the visible way: a user's mapped drive disappeared with the OU and returned with the recovery. The part I am proudest of is that `dcdiag` showed two red tests and I read them instead of reverting, because they only scraped the event log from the Safe-Boot window where NTDS does not run, and every live-state test passed. You learn to read a restore's output on a calm Saturday, not during the outage.

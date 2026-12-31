@@ -1,8 +1,16 @@
+<sub><b>HOME LAB // MICROSOFT INTUNE &amp; ENTRA ID</b></sub>
+
 # Device Compliance and Conditional Access with Microsoft Intune
 
-**Environment:** Microsoft 365 Business Premium, Microsoft Intune, Microsoft Entra ID P1, Microsoft Defender for Business, Windows 11
-**Skills:** Microsoft Intune compliance policies, PowerShell detection scripts with JSON output, Microsoft Defender for Business onboarding, Entra ID Conditional Access, Windows LAPS, attack surface reduction rules in audit, BitLocker recovery key verification, log-based troubleshooting
-**Date:** December 29, 2026
+**Steven Thebodeau**
+
+<table>
+<tr><th align="left">Date</th><td>December 29, 2026</td></tr>
+<tr><th align="left">Environment</th><td>Microsoft 365 Business Premium, Microsoft Intune, Microsoft Entra ID P1, Microsoft Defender for Business, Windows 11</td></tr>
+<tr><th align="left">Skills</th><td>Microsoft Intune compliance policies, PowerShell detection scripts with JSON output, Microsoft Defender for Business onboarding, Entra ID Conditional Access, Windows LAPS, attack surface reduction rules in audit, BitLocker recovery key verification, log-based troubleshooting</td></tr>
+</table>
+
+---
 
 I set up Microsoft Intune compliance on one Windows 11 laptop in my own live Microsoft 365 Business Premium tenant, then added a custom PowerShell check for two settings the built-in policy does not cover. The check caught a real gap. Defender tamper protection was off because the laptop had never been onboarded to Defender for Business. After I onboarded it, the device reported tamper protection on. I also built three Conditional Access policies, but they are in report-only mode, so nothing is enforced yet.
 
@@ -265,52 +273,100 @@ For Conditional Access, I would review report-only results across many users and
 
 ![Standard Windows compliance policy: Device Health and System Security checks all set to Required, including BitLocker, TPM, and real-time protection.](screenshots/standard-compliance-settings.png)
 
+<sub><b>Fig 1.</b> <i>Standard Windows compliance policy: Device Health and System Security checks all set to Required, including BitLocker, TPM, and real-time protection.</i></sub>
+
 ![Standard policy actions: email sent immediately, device marked noncompliant after 1 day, assigned to the Intune-Windows-All group.](screenshots/standard-compliance-actions.png)
+
+<sub><b>Fig 2.</b> <i>Standard policy actions: email sent immediately, device marked noncompliant after 1 day, assigned to the Intune-Windows-All group.</i></sub>
 
 ![Standard policy Monitor tab showing 1 compliant, 0 noncompliant, 1 total for the laptop.](screenshots/standard-compliance-monitor.png)
 
+<sub><b>Fig 3.</b> <i>Standard policy Monitor tab showing 1 compliant, 0 noncompliant, 1 total for the laptop.</i></sub>
+
 ![Custom compliance policy: TamperProtected set to isEquals and EnabledLocalAdmins set to lessEquals, with the script running every 8 hours.](screenshots/custom-compliance-settings.png)
+
+<sub><b>Fig 4.</b> <i>Custom compliance policy: TamperProtected set to isEquals and EnabledLocalAdmins set to lessEquals, with the script running every 8 hours.</i></sub>
 
 ![Custom compliance policy actions: email sent immediately, device marked noncompliant after 1 day, same Intune-Windows-All assignment.](screenshots/custom-compliance-actions.png)
 
+<sub><b>Fig 5.</b> <i>Custom compliance policy actions: email sent immediately, device marked noncompliant after 1 day, same Intune-Windows-All assignment.</i></sub>
+
 ![The delivered noncompliance email, lower half, showing the what-to-do steps, the common causes, and the sign-off.](screenshots/noncompliance-email.png)
+
+<sub><b>Fig 6.</b> <i>The delivered noncompliance email, lower half, showing the what-to-do steps, the common causes, and the sign-off.</i></sub>
 
 ![Entra ID BitLocker keys page for the laptop, showing one recovery key escrowed for the operating system drive.](screenshots/bitlocker-key-escrow.png)
 
+<sub><b>Fig 7.</b> <i>Entra ID BitLocker keys page for the laptop, showing one recovery key escrowed for the operating system drive.</i></sub>
+
 ![Intune's Microsoft Defender for Endpoint connector with connection status Enabled.](screenshots/defender-connector-enabled.png)
+
+<sub><b>Fig 8.</b> <i>Intune's Microsoft Defender for Endpoint connector with connection status Enabled.</i></sub>
 
 ![PowerShell on the laptop after onboarding: IsTamperProtected returns True and the Sense service is Running.](screenshots/tamper-protection-verified.png)
 
+<sub><b>Fig 9.</b> <i>PowerShell on the laptop after onboarding: IsTamperProtected returns True and the Sense service is Running.</i></sub>
+
 ![Conditional Access summary for Require MFA for all users, report-only on December 29. "Client apps: 1 included" is how the summary shows the default of all client types.](screenshots/ca-require-mfa.png)
+
+<sub><b>Fig 10.</b> <i>Conditional Access summary for Require MFA for all users, report-only on December 29. "Client apps: 1 included" is how the summary shows the default of all client types.</i></sub>
 
 ![Conditional Access summary for Block legacy authentication, report-only, block access, with Client apps set to Exchange ActiveSync clients and Other clients. This is the only policy with a Client apps condition set.](screenshots/ca-block-legacy-auth.png)
 
+<sub><b>Fig 11.</b> <i>Conditional Access summary for Block legacy authentication, report-only, block access, with Client apps set to Exchange ActiveSync clients and Other clients. This is the only policy with a Client apps condition set.</i></sub>
+
 ![Conditional Access summary for Require compliant device on Windows, report-only on December 29. "Client apps: 1 included" is the default of all client types. The Windows Phone platform shown here has since been removed.](screenshots/ca-require-compliant-device.png)
+
+<sub><b>Fig 12.</b> <i>Conditional Access summary for Require compliant device on Windows, report-only on December 29. "Client apps: 1 included" is the default of all client types. The Windows Phone platform shown here has since been removed.</i></sub>
 
 ![The three Conditional Access policies on December 31: Block legacy authentication and Require MFA for all users are On, and Require compliant device on Windows is in report-only.](screenshots/ca-policies-enforced.png)
 
+<sub><b>Fig 13.</b> <i>The three Conditional Access policies on December 31: Block legacy authentication and Require MFA for all users are On, and Require compliant device on Windows is in report-only.</i></sub>
+
 ![Report-only tab on one of my sign-ins before enforcement: MFA and compliant device show Report-only: Success, and the legacy authentication block shows Not applied.](screenshots/ca-report-only-results.png)
+
+<sub><b>Fig 14.</b> <i>Report-only tab on one of my sign-ins before enforcement: MFA and compliant device show Report-only: Success, and the legacy authentication block shows Not applied.</i></sub>
 
 ![Require MFA for all users after enforcement, with State On. "Client apps: 1 included" is the default of all client types.](screenshots/ca-require-mfa-enforced.png)
 
+<sub><b>Fig 15.</b> <i>Require MFA for all users after enforcement, with State On. "Client apps: 1 included" is the default of all client types.</i></sub>
+
 ![Require compliant device on Windows with the Windows Phone platform removed, still in report-only.](screenshots/ca-require-compliant-device-corrected.png)
+
+<sub><b>Fig 16.</b> <i>Require compliant device on Windows with the Windows Phone platform removed, still in report-only.</i></sub>
 
 ![Intune Defender connector, compliance policy evaluation section, with the Windows toggle On.](screenshots/defender-compliance-connector.png)
 
+<sub><b>Fig 17.</b> <i>Intune Defender connector, compliance policy evaluation section, with the Windows toggle On.</i></sub>
+
 ![Standard compliance policy setting: require the device to be at or under the machine risk score, set to Medium.](screenshots/compliance-risk-score-setting.png)
+
+<sub><b>Fig 18.</b> <i>Standard compliance policy setting: require the device to be at or under the machine risk score, set to Medium.</i></sub>
 
 ![Per-setting compliance for the laptop: all eleven settings Compliant, including the machine risk score.](screenshots/compliance-per-setting-status.png)
 
+<sub><b>Fig 19.</b> <i>Per-setting compliance for the laptop: all eleven settings Compliant, including the machine risk score.</i></sub>
+
 ![The ASR - Audit policy in Intune, assigned, platform Windows.](screenshots/asr-audit-policy.png)
+
+<sub><b>Fig 20.</b> <i>The ASR - Audit policy in Intune, assigned, platform Windows.</i></sub>
 
 ![PowerShell on the laptop: AttackSurfaceReductionRules_Actions returns 2, the audit value, for every rule.](screenshots/asr-audit-verified.png)
 
+<sub><b>Fig 21.</b> <i>PowerShell on the laptop: AttackSurfaceReductionRules_Actions returns 2, the audit value, for every rule.</i></sub>
+
 ![Entra device settings with Microsoft Entra Local Administrator Password Solution (LAPS) set to Yes.](screenshots/laps-entra-enabled.png)
+
+<sub><b>Fig 22.</b> <i>Entra device settings with Microsoft Entra Local Administrator Password Solution (LAPS) set to Yes.</i></sub>
 
 ![Entra password recovery page after the first LAPS run at 9:03 AM, password hidden. This run managed the wrong account.](screenshots/laps-rotation-first.png)
 
+<sub><b>Fig 23.</b> <i>Entra password recovery page after the first LAPS run at 9:03 AM, password hidden. This run managed the wrong account.</i></sub>
+
 ![Entra password recovery page after the corrected run at 9:14 AM, password hidden, with the next rotation due in 30 days.](screenshots/laps-rotation-corrected.png)
+
+<sub><b>Fig 24.</b> <i>Entra password recovery page after the corrected run at 9:14 AM, password hidden, with the next rotation due in 30 days.</i></sub>
 
 ## Takeaway
 
-I built Intune device compliance on one Windows 11 laptop and added a custom PowerShell check for Defender tamper protection and local administrator accounts. The check caught a real gap, which I closed by onboarding the device to Defender for Business. The agent log then showed that the fix reached Intune about a day after it reached the device. I also built three Conditional Access policies in report-only mode. I misread a summary line on two of them as a mistake, and the policy JSON showed they were correct. As of December 31, the MFA and legacy authentication policies are enforced and the compliant-device policy is still in report-only. I also added the Defender risk score to compliance, put attack surface reduction rules in audit, and moved the local administrator account under Windows LAPS after catching LAPS managing the wrong account. A compliance state is a report with a delay, and a policy that says "succeeded" may have acted on the wrong thing, so I check the device and its logs before I trust the portal.
+> I built Intune device compliance on one Windows 11 laptop and added a custom PowerShell check for Defender tamper protection and local administrator accounts. The check caught a real gap, which I closed by onboarding the device to Defender for Business. The agent log then showed that the fix reached Intune about a day after it reached the device. I also built three Conditional Access policies in report-only mode. I misread a summary line on two of them as a mistake, and the policy JSON showed they were correct. As of December 31, the MFA and legacy authentication policies are enforced and the compliant-device policy is still in report-only. I also added the Defender risk score to compliance, put attack surface reduction rules in audit, and moved the local administrator account under Windows LAPS after catching LAPS managing the wrong account. A compliance state is a report with a delay, and a policy that says "succeeded" may have acted on the wrong thing, so I check the device and its logs before I trust the portal.
