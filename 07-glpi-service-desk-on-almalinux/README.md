@@ -2,7 +2,7 @@
 
 **Environment:** AlmaLinux 10, Apache (httpd), PHP 8.3, MariaDB, GLPI, Microsoft Entra ID (SAML), SMTP2GO
 **Skills:** Linux server administration, LAMP stack, SELinux, ITSM service catalog design, SAML SSO, email-to-ticket, SMTP relay troubleshooting
-**Date:** 2026-06-29
+**Date:** June 29, 2026
 
 I stood up a working ITSM service desk on a self-managed AlmaLinux server: a real service catalog with per-category intake, single sign-on through Entra ID, email-to-ticket over IMAP, and outbound notifications through a relay after the host blocked direct SMTP.
 

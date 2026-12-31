@@ -2,7 +2,7 @@
 
 **Environment:** GLPI 11.0.8, AlmaLinux 10, Node 24 (native fetch), GLPI REST API v2.3 (OAuth2) + v1 (legacy session), MariaDB, system cron
 **Skills:** Multi-tenant ITSM design, entity isolation, SLA/OLA modeling, business rules and approval routing, REST API automation, idempotent provisioning scripts, cron automation, reporting and query validation
-**Date:** 2026-07-11
+**Date:** July 11, 2026
 
 I took a working single-tenant GLPI instance and turned it into a managed service provider running four client companies out of one box: isolated entities, per-client SLAs on per-client business calendars, internal OLA escalation, and a reporting layer. Every phase was scripted against the GLPI API, 815 objects provisioned with 0 failures, and the four bugs I had to dig out are the reason I would trust the result.
 
